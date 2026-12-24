@@ -1,0 +1,9 @@
+# cargo-deny (the security workflow runs `cargo deny check advisories`).
+# Vulnerabilities always fail. Each exception names its reason; review them when
+# dependencies move.
+[advisories]
+ignore = [
+  # chrono is unmaintained, with no known vulnerability; rmcp and schemars depend
+  # on it, so it cannot be dropped until they move off it.
+  { id = "RUSTSEC-2026-0543", reason = "unmaintained only; required by rmcp and schemars" },
+]
