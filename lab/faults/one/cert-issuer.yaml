@@ -1,0 +1,12 @@
+# A Certificate whose Issuer does not exist: never Ready.
+apiVersion: v1
+kind: Namespace
+metadata: {name: k0an-soak, labels: {k0an.mirantis.com/lab: "true"}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: portal-tls, namespace: k0an-soak}
+spec:
+  secretName: portal-tls
+  dnsNames: [portal.k0an-lab.invalid]
+  issuerRef: {name: retired-ca, kind: Issuer}

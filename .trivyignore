@@ -1,0 +1,2 @@
+# Vulnerabilities the release scan accepts, one ID per line, each with the reason
+# and a review date. The release fails on any other fixable critical finding.

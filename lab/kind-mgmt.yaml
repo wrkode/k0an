@@ -1,0 +1,23 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    # CAPD (the Docker infrastructure provider) needs the host's Docker socket.
+    extraMounts:
+      - hostPath: /var/run/docker.sock
+        containerPath: /var/run/docker.sock
+    # Longer leader leases: on a busy laptop Docker VM the default 15 s lease
+    # times out, and the controller manager and scheduler restart all day.
+    kubeadmConfigPatches:
+      - |
+        kind: ClusterConfiguration
+        controllerManager:
+          extraArgs:
+            leader-elect-lease-duration: "60s"
+            leader-elect-renew-deadline: "45s"
+            leader-elect-retry-period: "5s"
+        scheduler:
+          extraArgs:
+            leader-elect-lease-duration: "60s"
+            leader-elect-renew-deadline: "45s"
+            leader-elect-retry-period: "5s"

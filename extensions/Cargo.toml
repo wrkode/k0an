@@ -1,0 +1,27 @@
+# Prism extensions shipped with k0an, built for wasm32-wasip2:
+#   cargo build --release --target wasm32-wasip2   (in this directory)
+# A workspace of its own, like Prism's extensions/, because these crates target
+# WebAssembly while the root workspace builds native binaries.
+[workspace]
+resolver = "3"
+members = ["k0an-guard", "k0an-fleet"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+authors = ["Mirantis"]
+license = "Apache-2.0"
+repository = "https://github.com/wrkode/k0an"
+
+[workspace.dependencies]
+# Pinned to the Prism release k0an runs on (versions.env PRISM_COMMIT).
+prism-extension = { git = "https://github.com/Mirantis/prism", rev = "7ae74399e6291413c52807a8d86dac593f4db1d7" }
+k0an-policy = { path = "../crates/k0an-policy" }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

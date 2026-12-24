@@ -1,0 +1,17 @@
+# The lab's k0rdent Management. The KCM chart is installed with
+# controller.createManagement=false and this object is applied instead, so the
+# lab runs only the providers it uses and fits on a laptop's Docker VM.
+# ${KCM_RELEASE} is filled in by lab-up.sh (kcm-<version with dashes>).
+apiVersion: k0rdent.mirantis.com/v1beta1
+kind: Management
+metadata:
+  name: kcm
+spec:
+  core:
+    kcm:
+      config: {}
+  providers:
+    - name: cluster-api-provider-k0sproject-k0smotron
+    - name: cluster-api-provider-docker
+    - name: projectsveltos
+  release: ${KCM_RELEASE}

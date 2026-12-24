@@ -1,0 +1,96 @@
+# The product documentation k0an can search (search_docs), and where each is
+# taken from. `k0an-docs build --manifest docs-sources.yaml --out <dir>` fetches
+# each at its commit and writes one bundle per entry; the image build does this.
+# The format is the k0rdent console's, so its bundles and these are interchangeable.
+#
+# A commit, never a branch or a tag: the same file always makes the same
+# bundles. To move to a new release, change version, commit and url together.
+sources:
+  - product: k0rdent
+    version: 1.13.0
+    repository: https://github.com/k0rdent/docs.git
+    # The head of release-v1.13.0 on 2026-12-19.
+    commit: 0bd73910d8f68cc9d3964a3e4dbf96c6c518f47e
+    dir: docs
+    mkdocs: mkdocs.yml
+    url: https://docs.k0rdent.io/v1.13.0/
+    license: CC-BY-4.0
+
+  - product: k0s
+    version: 1.37.4
+    repository: https://github.com/k0sproject/k0s.git
+    # Tag v1.37.4+k0s.0.
+    commit: b3d4778e59ab95044e73813160c9e1fa53f3cc48
+    dir: docs
+    mkdocs: mkdocs.yml
+    url: https://docs.k0sproject.io/v1.37.4+k0s.0/
+    license: CC-BY-SA-4.0
+    # The site works these out from the k0s binary when it is built.
+    vars:
+      k0s_version: v1.37.4+k0s.0
+      k8s_version: 1.37.4
+    # Notes for the project's own maintainers, which the site does not publish.
+    exclude:
+      - internal/*
+
+  - product: k0smotron
+    version: 2.3.4
+    repository: https://github.com/k0sproject/k0smotron.git
+    # Tag v2.3.4.
+    commit: 95f13fe1d6b2558e33c7a0195d6c5684e4dacc1a
+    dir: docs
+    mkdocs: mkdocs.yml
+    url: https://docs.k0smotron.io/v2.3.4/
+    license: CC-BY-SA-4.0
+    vars:
+      k0smotron_version: v2.3.4
+    # Made by a program from the API's types: nine tenths of the passages, and
+    # a field's description is already what `kubectl explain` shows.
+    exclude:
+      - resource-reference/*
+
+  - product: cluster-api
+    version: 1.15.1
+    repository: https://github.com/kubernetes-sigs/cluster-api.git
+    # Tag v1.15.1.
+    commit: b56eefae9e83115018d55dcd0e449a9322545f92
+    dir: docs/book/src
+    style: mdbook
+    url: https://release-1-15.cluster-api.sigs.k8s.io/
+    license: Apache-2.0
+
+  # MKE 4's source is not public. Its published site is under CC-BY-4.0, and
+  # the site's own search index holds every page cut into sections. The
+  # checksum pins the index the bundle was made from: when the site changes,
+  # the build stops until the new index is checked and its checksum put here.
+  - product: mke
+    version: 4.2.2
+    index: https://docs.mirantis.com/mke4/4.2.2/search/search_index.json
+    # Fetched 2026-12-23 (the site was republished after 2026-12-20, when the
+    # console pinned 7ee1f77e…; 946 sections, still 4.2.2).
+    sha256: 47e7c361582cab702a5439270751511ef6e4e4b2cf58b84eb93dd383899a785a
+    url: https://docs.mirantis.com/mke4/4.2.2/
+    license: CC-BY-4.0
+
+  - product: sveltos
+    version: 1.19.0
+    repository: https://github.com/projectsveltos/sveltos.git
+    # Tag v1.19.0.
+    commit: 2526ec3e444e5570c6c8fedfb2bfa8297f7cb7f0
+    dir: docs
+    mkdocs: mkdocs.yml
+    url: https://docs.projectsveltos.io/v1.19.0/
+    license: Apache-2.0
+    # News and a list of old posts: nothing an operator asks about.
+    exclude:
+      - blogs.md
+      - archive.md
+
+  # Like MKE 4, MSR 4's published site is read through its own search index.
+  - product: msr
+    version: 4.16.0
+    index: https://docs.mirantis.com/msr/4.16/search/search_index.json
+    # Fetched 2026-12-23.
+    sha256: 4e151e0f62cb034700893be286eee37dbda0baf916537f7413389de11ee615c0
+    url: https://docs.mirantis.com/msr/4.16/
+    license: CC-BY-4.0

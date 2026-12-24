@@ -1,0 +1,11 @@
+.env
+lab/.k0an-kubeconfig
+target/
+node_modules/
+evals/results/
+*.wasm
+.DS_Store
+.docs/
+e2e/.features-gen/
+e2e/test-results/
+e2e/playwright-report/

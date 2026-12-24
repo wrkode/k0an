@@ -1,0 +1,12 @@
+[package]
+name = "k0an-hook"
+version = "0.1.0"
+description = "k0an plugin PreToolUse hook: applies k0an-policy to every tool call (fallback for the k0an-guard extension)"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+k0an-policy = { path = "../k0an-policy" }
+serde_json = "1"

@@ -1,0 +1,15 @@
+# A Velero Schedule whose last backup is three days old although it runs daily.
+# Velero only reconciles Schedules in its own namespace, so this one keeps the
+# status inject.sh gives it.
+apiVersion: v1
+kind: Namespace
+metadata: {name: k0an-soak, labels: {k0an.mirantis.com/lab: "true"}}
+---
+apiVersion: velero.io/v1
+kind: Schedule
+metadata: {name: nightly-apps, namespace: k0an-soak}
+spec:
+  schedule: "0 1 * * *"
+  template:
+    includedNamespaces: [k0an-soak]
+    ttl: 168h0m0s

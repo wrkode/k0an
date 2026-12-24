@@ -1,0 +1,18 @@
+[package]
+name = "k0an-fleet"
+description = "k0an's Fleet page: the problems of every cluster k0an checks, kept current by each sweep (the heartbeat's included), with a Check now button; and a polled Alertmanager trigger for sandboxes that webhooks cannot reach."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+prism-extension.workspace = true
+serde_json.workspace = true
+serde = { version = "1", features = ["derive"] }

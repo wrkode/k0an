@@ -1,0 +1,5 @@
+# Same toolchain as Prism (rust-toolchain.toml in github.com/Mirantis/prism).
+[toolchain]
+channel = "1.94.0"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-wasip2"]

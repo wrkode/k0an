@@ -1,0 +1,278 @@
+name: release
+# On a semver tag on main:
+#   verify   the tag is semver, on main, and has a CHANGELOG.md section
+#   ci       the full CI suite
+#   publish  multi-arch image (smoke-tested, Trivy-gated), Helm chart, both signed
+#            with cosign (keyless) and attested (SLSA provenance, SPDX SBOM),
+#            signatures verified before the release exists
+#   release  the GitHub release: notes, chart, SBOM and checksums (also attested)
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: tag is semver and on main
+        id: tag
+        run: |
+          tag=$GITHUB_REF_NAME
+          if ! [[ $tag =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::$tag is not a semver tag (vMAJOR.MINOR.PATCH[-PRERELEASE])"; exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$tag ($GITHUB_SHA) is not on main"; exit 1
+          fi
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          if [[ $tag == *-* ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
+      - name: release notes from CHANGELOG.md
+        run: ./scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: notes.md
+
+  ci:
+    needs: verify
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/ci.yaml
+
+  publish:
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: release
+    permissions:
+      contents: read
+      packages: write          # ghcr.io
+      id-token: write          # cosign keyless and attestations
+      attestations: write      # GitHub artifact attestations
+      security-events: write   # Trivy results in code scanning
+    outputs:
+      image: ${{ steps.names.outputs.image }}
+      digest: ${{ steps.push.outputs.digest }}
+      chart: ${{ steps.names.outputs.chart }}
+      chart_digest: ${{ steps.chart.outputs.digest }}
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: names
+        id: names
+        run: |
+          {
+            echo "image=ghcr.io/${GITHUB_REPOSITORY,,}"
+            echo "chart=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/k0an"
+            echo 'build_args<<EOF'
+            grep -E '^(PRISM_IMAGE|[A-Z0-9_]+_VERSION)=' versions.env | sed 's/^/--build-arg /'
+            echo "--build-arg K0AN_VERSION=$GITHUB_REF_NAME"
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ steps.names.outputs.image }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ needs.verify.outputs.prerelease == 'false' }}
+            type=raw,value=latest,enable=${{ needs.verify.outputs.prerelease == 'false' }}
+          labels: |
+            org.opencontainers.image.title=k0an
+            org.opencontainers.image.licenses=Apache-2.0
+
+      - name: build amd64 and smoke-test it
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_ARGS: ${{ steps.names.outputs.build_args }}
+          IMAGE: ${{ steps.names.outputs.image }}
+        run: |
+          # shellcheck disable=SC2086
+          docker buildx build --platform linux/amd64 --load \
+            --secret id=github_token,env=GITHUB_TOKEN $BUILD_ARGS \
+            -f image/Dockerfile -t "$IMAGE:scan" .
+          ./scripts/smoke-test.sh "$IMAGE:scan"
+      - name: scan (fail on fixable critical vulnerabilities)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.names.outputs.image }}:scan
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore
+      - name: scan report (high and critical, for code scanning)
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.names.outputs.image }}:scan
+          severity: HIGH,CRITICAL
+          format: sarif
+          output: trivy.sarif
+          limit-severities-for-sarif: true
+          skip-setup-trivy: true
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: always() && hashFiles('trivy.sarif') != ''
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image
+
+      - name: build and push (amd64 + arm64, SBOM and provenance attestations)
+        id: push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_ARGS: ${{ steps.names.outputs.build_args }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+          LABELS: ${{ steps.meta.outputs.labels }}
+        run: |
+          tag_args=(); while read -r t; do [ -n "$t" ] && tag_args+=(-t "$t"); done <<<"$TAGS"
+          label_args=(); while read -r l; do [ -n "$l" ] && label_args+=(--label "$l"); done <<<"$LABELS"
+          # shellcheck disable=SC2086
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            --sbom=true --provenance=mode=max --metadata-file build.json \
+            --secret id=github_token,env=GITHUB_TOKEN $BUILD_ARGS \
+            "${label_args[@]}" "${tag_args[@]}" -f image/Dockerfile .
+          echo "digest=$(jq -r '."containerimage.digest"' build.json)" >> "$GITHUB_OUTPUT"
+      - name: sign the image
+        env:
+          REF: ${{ steps.names.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$REF"
+      - name: attest the image (SLSA provenance)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.names.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: SBOM (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.names.outputs.image }}@${{ steps.push.outputs.digest }}
+          format: spdx-json
+          output-file: k0an-${{ env.VERSION }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: attach the SBOM to the image
+        env:
+          REF: ${{ steps.names.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: cosign attest --yes --type spdxjson --predicate "k0an-$VERSION.spdx.json" "$REF"
+
+      - name: package, push and sign the chart
+        id: chart
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHART: ${{ steps.names.outputs.chart }}
+        run: |
+          helm lint charts/k0an
+          helm package charts/k0an --version "$VERSION" --app-version "$GITHUB_REF_NAME"
+          helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
+          helm push "k0an-$VERSION.tgz" "oci://${CHART%/k0an}" 2>&1 | tee push.txt
+          digest=$(sed -n 's/^Digest: //p' push.txt)
+          [ -n "$digest" ] || { echo "::error::no chart digest in helm push output"; exit 1; }
+          cosign sign --yes "$CHART@$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: attest the chart (SLSA provenance)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.names.outputs.chart }}
+          subject-digest: ${{ steps.chart.outputs.digest }}
+          push-to-registry: true
+
+      - name: verify signatures
+        env:
+          IMAGE_REF: ${{ steps.names.outputs.image }}@${{ steps.push.outputs.digest }}
+          CHART_REF: ${{ steps.names.outputs.chart }}@${{ steps.chart.outputs.digest }}
+        run: |
+          id="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yaml@$GITHUB_REF"
+          for ref in "$IMAGE_REF" "$CHART_REF"; do
+            cosign verify "$ref" --certificate-identity "$id" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+          done
+          cosign verify-attestation "$IMAGE_REF" --type spdxjson --certificate-identity "$id" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+      - name: checksums
+        run: sha256sum "k0an-$VERSION.tgz" "k0an-$VERSION.spdx.json" > SHA256SUMS
+      - name: attest the release files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            k0an-${{ env.VERSION }}.tgz
+            k0an-${{ env.VERSION }}.spdx.json
+            SHA256SUMS
+
+  release:
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write          # the GitHub release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+          IMAGE: ${{ needs.publish.outputs.image }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          CHART: ${{ needs.publish.outputs.chart }}
+        run: |
+          id="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yaml@$GITHUB_REF"
+          {
+            cat notes.md
+            echo
+            echo "## Artifacts"
+            echo
+            echo "- Image: \`$IMAGE:$VERSION\` (\`$DIGEST\`), linux/amd64 and linux/arm64"
+            echo "- Chart: \`helm install k0an oci://$CHART --version $VERSION\`"
+            echo
+            echo "## Verify"
+            echo
+            echo '```bash'
+            echo "cosign verify $IMAGE@$DIGEST \\"
+            echo "  --certificate-identity $id \\"
+            echo "  --certificate-oidc-issuer https://token.actions.githubusercontent.com"
+            echo "gh attestation verify oci://$IMAGE@$DIGEST --repo $GITHUB_REPOSITORY"
+            echo "gh attestation verify k0an-$VERSION.tgz --repo $GITHUB_REPOSITORY"
+            echo '```'
+          } > release.md
+          flags=(--verify-tag --title "k0an $GITHUB_REF_NAME" --notes-file release.md)
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); else flags+=(--latest); fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --repo "$GITHUB_REPOSITORY" \
+            "k0an-$VERSION.tgz" "k0an-$VERSION.spdx.json" SHA256SUMS

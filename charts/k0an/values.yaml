@@ -1,0 +1,77 @@
+image:
+  repository: ghcr.io/wrkode/k0an
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Name of a Secret whose keys become environment variables: the model credential
+# (e.g. AWS_BEARER_TOKEN_BEDROCK), SLACK_BOT_TOKEN, TEAMS_APP_PASSWORD, ...
+existingSecret: ""
+
+# Non-secret settings, as environment variables. See docs/configuration.md.
+config:
+  TOOL_RISK_GATE_MODE: enforce
+  TZ: UTC
+
+# Extra environment entries (full EnvVar objects, e.g. valueFrom).
+extraEnv: []
+
+# How k0an reaches the cluster it watches.
+#   serviceAccount: in-cluster, as ServiceAccount <release> bound to the k0an RBAC
+#                   below. Use when k0an runs on the management cluster itself.
+#   kubeconfig:     a kubeconfig from Secret clusterAccess.kubeconfigSecret (key
+#                   "config"), for a remote management cluster.
+#   none:           no cluster access (chat, docs and skills only).
+clusterAccess:
+  mode: serviceAccount
+  kubeconfigSecret: ""
+  rbac:
+    # Read-only, no Secrets (deploy/rbac/k0an-reader.yaml).
+    reader: true
+    # Namespaces where k0an may read "<cluster>-kubeconfig" Secrets to reach
+    # workload clusters (k0an-child-access).
+    childAccessNamespaces: []
+    # Namespaces where k0an may carry out approved changes (k0an-operator).
+    operatorNamespaces: []
+
+# Changes through k0an's own tools: each *_check tool dry-runs one change and
+# returns a plan; apply_change carries it out only after a person chose Apply on
+# that plan in the chat (the k0an-guard extension checks), never in a heartbeat
+# or task. Needs write rights too: clusterAccess.rbac.operatorNamespaces.
+writes:
+  enabled: false
+
+# Mirantis Secure Registry 4 for msr_health / msr_status and the heartbeat.
+# Health needs nothing; storage, quotas, replication, GC and job queues need a
+# read-only robot account: put K0AN_MSR_AUTH ("Basic <base64 user:secret>", or a
+# MAP credential placeholder) in existingSecret. K0AN_MSR_CA_FILE trusts a
+# private CA (mount it with extraVolumes).
+msr:
+  url: ""
+
+# Alertmanager to poll for firing alerts (the k0an-fleet extension's
+# alertmanager trigger), for when Alertmanager cannot reach k0an's webhook port.
+# A bearer token, if needed, is K0AN_ALERTMANAGER_TOKEN in existingSecret.
+alertmanager:
+  url: ""
+
+# Alerts pushed to k0an: put K0AN_ALERT_WEBHOOK_SECRET in existingSecret and k0an
+# turns on the webhook receiver (port 3004) and creates the subscription
+# "k0an-alerts" at boot. Point Alertmanager's webhook receiver at
+#   http://<release>:3004/agents/webhooks/k0an-alerts
+# with authorization type Bearer and the same secret (docs/alerts.md).
+
+persistence:
+  size: 20Gi
+  storageClass: ""
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 1Gi
+  limits:
+    memory: 4Gi
+
+# Teams posts to this port; expose it only when you use Teams.
+teams:
+  enabled: false

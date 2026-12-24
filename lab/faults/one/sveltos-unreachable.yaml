@@ -1,0 +1,26 @@
+# A cluster registered with Sveltos at an address nothing answers on. The
+# kubeconfig holds no credential. inject.sh marks it Down at once (Sveltos's
+# sc-manager would after its first failed attempts).
+apiVersion: v1
+kind: Namespace
+metadata: {name: k0an-soak, labels: {k0an.mirantis.com/lab: "true"}}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: edge-07-sveltos-kubeconfig, namespace: k0an-soak}
+stringData:
+  kubeconfig: |
+    apiVersion: v1
+    kind: Config
+    clusters: [{name: edge-07, cluster: {server: "https://edge-07.k0an-lab.invalid:6443"}}]
+    contexts: [{name: edge-07, context: {cluster: edge-07, user: none}}]
+    users: [{name: none, user: {}}]
+    current-context: edge-07
+---
+apiVersion: lib.projectsveltos.io/v1beta1
+kind: SveltosCluster
+metadata: {name: edge-07, namespace: k0an-soak}
+spec:
+  kubeconfigName: edge-07-sveltos-kubeconfig
+  kubeconfigKeyName: kubeconfig
+  consecutiveFailureThreshold: 3

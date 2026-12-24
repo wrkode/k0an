@@ -1,0 +1,22 @@
+# OPT-IN. Lets k0an reach the workload clusters k0rdent manages, by reading the
+# "<cluster>-kubeconfig" Secrets CAPI writes next to each ClusterDeployment.
+#
+# RBAC cannot narrow a Secret grant by name pattern, so this grants get on every
+# Secret in the namespaces it is bound in. Bind it per project namespace with a
+# RoleBinding (not cluster-wide), only where k0an should see workload clusters.
+# k0an's tools use these kubeconfigs internally and never return them; the
+# guard extension refuses shell commands that would print a Secret.
+#
+# Example for project namespace "team-a":
+#   kubectl -n team-a create rolebinding k0an-child-access \
+#     --clusterrole=k0an-child-access --serviceaccount=k0an:k0an
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k0an-child-access
+  labels:
+    app.kubernetes.io/part-of: k0an
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get]

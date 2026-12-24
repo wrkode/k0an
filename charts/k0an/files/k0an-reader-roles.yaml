@@ -1,0 +1,124 @@
+# k0an's default identity on a management cluster: read-only, and no Secrets.
+#
+# This is k0an's hard boundary. The risk gate, the guard extension and the
+# Agent Guide are guardrails on top of it; what this role does not grant, k0an
+# cannot do, whatever it is told. Every call shows up in the API server audit
+# log as system:serviceaccount:k0an:k0an.
+#
+# Kubernetes RBAC cannot grant "everything except Secrets", so the core group is
+# listed resource by resource and Secrets are left out. Product API groups are
+# granted whole (read verbs only). Extend it without editing this file: any
+# ClusterRole labelled k0an.mirantis.com/aggregate-to-reader: "true" is merged in.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k0an-reader
+  labels:
+    app.kubernetes.io/part-of: k0an
+aggregationRule:
+  clusterRoleSelectors:
+    - matchLabels:
+        k0an.mirantis.com/aggregate-to-reader: "true"
+# No `rules:` here: the controller fills them in from the roles below. Listing
+# `rules: []` would make every `kubectl apply` of this file empty the role until
+# the controller next reconciles it.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k0an-reader-core
+  labels:
+    app.kubernetes.io/part-of: k0an
+    k0an.mirantis.com/aggregate-to-reader: "true"
+rules:
+  # Core group, Secrets deliberately absent.
+  - apiGroups: [""]
+    resources:
+      - pods
+      - pods/log
+      - pods/status
+      - events
+      - nodes
+      - nodes/status
+      - namespaces
+      - services
+      - endpoints
+      - configmaps
+      - persistentvolumes
+      - persistentvolumeclaims
+      - serviceaccounts
+      - resourcequotas
+      - limitranges
+      - replicationcontrollers
+      - componentstatuses
+    verbs: [get, list, watch]
+  - apiGroups:
+      - apps
+      - batch
+      - autoscaling
+      - policy
+      - networking.k8s.io
+      - discovery.k8s.io
+      - events.k8s.io
+      - storage.k8s.io
+      - scheduling.k8s.io
+      - node.k8s.io
+      - coordination.k8s.io
+      - apiextensions.k8s.io
+      - apiregistration.k8s.io
+      - admissionregistration.k8s.io
+      - rbac.authorization.k8s.io
+      - certificates.k8s.io
+      - metrics.k8s.io
+      - gateway.networking.k8s.io
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k0an-reader-products
+  labels:
+    app.kubernetes.io/part-of: k0an
+    k0an.mirantis.com/aggregate-to-reader: "true"
+rules:
+  - apiGroups:
+      # k0rdent / KCM / KOF
+      - k0rdent.mirantis.com
+      - kof.k0rdent.mirantis.com
+      # Sveltos
+      - config.projectsveltos.io
+      - lib.projectsveltos.io
+      - event.projectsveltos.io
+      - extension.projectsveltos.io
+      # Cluster API and providers (incl. k0smotron)
+      - cluster.x-k8s.io
+      - addons.cluster.x-k8s.io
+      - bootstrap.cluster.x-k8s.io
+      - controlplane.cluster.x-k8s.io
+      - infrastructure.cluster.x-k8s.io
+      - ipam.cluster.x-k8s.io
+      - runtime.cluster.x-k8s.io
+      - operator.cluster.x-k8s.io
+      - k0smotron.io
+      # k0s
+      - autopilot.k0sproject.io
+      - helm.k0sproject.io
+      - etcd.k0sproject.io
+      # MKE 4
+      - mke.mirantis.com
+      # Flux
+      - source.toolkit.fluxcd.io
+      - helm.toolkit.fluxcd.io
+      - kustomize.toolkit.fluxcd.io
+      - notification.toolkit.fluxcd.io
+      # Platform services
+      - cert-manager.io
+      - acme.cert-manager.io
+      - velero.io
+      - monitoring.coreos.com
+      - install.istio.io
+      - networking.istio.io
+      - security.istio.io
+    resources: ["*"]
+    verbs: [get, list, watch]

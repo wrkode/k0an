@@ -1,0 +1,19 @@
+k0an is starting in namespace {{ .Release.Namespace }}.
+
+The Web UI has no sign-in of its own, so the chart admits no traffic to it from
+other pods. Open it from this machine:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "k0an.name" . }} 3003:3003
+
+Then browse to http://localhost:3003, or run the terminal UI:
+
+  kubectl --namespace {{ .Release.Namespace }} exec -it {{ include "k0an.name" . }}-0 -- prism
+{{- if not .Values.existingSecret }}
+
+No existingSecret is set, so k0an has no model credential. Create a Secret with
+your provider's variables and set existingSecret to its name.
+{{- end }}
+{{- if eq .Values.clusterAccess.mode "serviceAccount" }}
+
+Cluster access: ServiceAccount {{ include "k0an.name" . }} with k0an-reader (read-only, no Secrets).
+{{- end }}

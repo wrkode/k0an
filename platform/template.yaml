@@ -1,0 +1,52 @@
+# k0an on Mirantis Agent Platform: what the agent's template must provide.
+#
+# DRAFT, to be mapped onto the platform's real template schema (the
+# Prism template lives in the platform, not in a repo k0an can read). Every
+# field below comes from Prism's docs/agent-platform.md and k0an's own needs;
+# none of it is a platform API this file asserts exists.
+name: k0an
+description: Mirantis platform operations agent (MKE 4, k0rdent, Sveltos, k0s, CAPI, MSR). Built on Prism.
+base: prism            # same runtime contract as the platform's Prism template
+
+image: ghcr.io/wrkode/k0an:<release>   # the k0an image replaces the Prism image
+
+ports:
+  - { port: 3003, name: web,      access: private }   # Web UI, terminal UI, chat API
+  - { port: 3004, name: webhooks, access: public }    # Alertmanager / KOF alerts → k0an
+  - { port: 3979, name: teams,    access: public, optional: true }
+
+env:
+  AGENT_NAME: k0an
+  LLM_PROVIDER: "<from the project's policy>"     # the gateway backend id, as for Prism
+  TOOL_RISK_GATE_MODE: enforce
+  THREAD_MODE: multi
+  # Cluster access (see docs/install.md#cluster-access). One of:
+  #   K0AN_KUBE_SERVER + K0AN_KUBE_TOKEN (+ K0AN_KUBE_CA_DATA)  — one management cluster
+  #   K0AN_KUBECONFIG (base64 kubeconfig whose users use bearer tokens) — several
+  K0AN_KUBE_SERVER: "<https://management-cluster:6443>"
+  K0AN_KUBE_CA_DATA: "<base64 CA, not a secret>"
+  # Optional: the k0rdent console's MCP tools
+  # K0AN_CONSOLE_URL: "<https://console.example.com>"
+  # Optional: alerts pushed to port 3004. A real value, set as a secret
+  # environment variable, NOT a credential placeholder: Prism compares it with
+  # the sender's header itself, so the egress proxy never sees it.
+  # K0AN_ALERT_WEBHOOK_SECRET: "<random string, the same in Alertmanager>"
+
+credentials:            # granted from the platform's credential store; the sandbox
+                        # holds a placeholder that the egress proxy swaps in headers
+  - K0AN_KUBE_TOKEN     # k0an's ServiceAccount token on the management cluster
+  - K0AN_CONSOLE_TOKEN  # optional
+  - SLACK_BOT_TOKEN     # optional
+  - SLACK_APP_TOKEN     # optional
+  - TEAMS_APP_PASSWORD  # optional
+
+network:                # hosts the sandbox's network policy must allow
+  - "<management cluster API host:6443>"
+  - "<workload cluster API hosts (reached through their kubeconfig Secrets)>"
+  - "<MSR hosts:443>"
+  - "<k0rdent console host>"   # optional
+  - ghcr.io                    # chart and template lookups
+
+notes:
+  - Client-certificate kubeconfigs do not work on the platform (credentials are injected in request headers only); use ServiceAccount or OIDC bearer tokens.
+  - Grant only k0an-reader by default (deploy/rbac). Bind k0an-child-access and k0an-operator per namespace when the team wants them.

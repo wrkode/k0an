@@ -1,0 +1,12 @@
+# A Flux HelmRepository no controller reconciles: k0rdent runs Flux with the
+# label selector k0rdent.mirantis.com/managed=true, and this one has no label.
+apiVersion: v1
+kind: Namespace
+metadata: {name: k0an-soak, labels: {k0an.mirantis.com/lab: "true"}}
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata: {name: partner-charts, namespace: k0an-soak}
+spec:
+  url: https://charts.k0an-lab.invalid
+  interval: 1m

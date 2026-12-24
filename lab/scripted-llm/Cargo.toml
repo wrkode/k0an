@@ -1,0 +1,27 @@
+# A scripted stand-in for the model, for end-to-end tests of k0an in the real
+# Prism runtime without a model credential. Lab only: never shipped in the image.
+# Its own workspace, so the image build does not compile it.
+[workspace]
+
+[package]
+name = "scripted-llm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+authors = ["Mirantis"]
+license = "Apache-2.0"
+description = "Test-only LLM provider: calls the tools named in the person's message (CALL <tool> <json> lines) and reports each result. Lab and CI only."
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+prism-extension = { git = "https://github.com/Mirantis/prism", rev = "7ae74399e6291413c52807a8d86dac593f4db1d7" }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

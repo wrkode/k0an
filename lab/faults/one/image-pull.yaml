@@ -1,0 +1,17 @@
+# An image that does not exist: ImagePullBackOff.
+apiVersion: v1
+kind: Namespace
+metadata: {name: k0an-soak, labels: {k0an.mirantis.com/lab: "true"}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: search-api, namespace: k0an-soak}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: search-api}}
+  template:
+    metadata: {labels: {app: search-api}}
+    spec:
+      containers:
+        - name: api
+          image: registry.k0an-lab.invalid/search/api:0.0.0-missing

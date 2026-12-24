@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      actions: {patterns: ["*"]}
+  - package-ecosystem: cargo
+    directories: [/, /extensions, /lab/scripted-llm]
+    schedule: {interval: weekly}
+    groups:
+      cargo: {patterns: ["*"], update-types: [minor, patch]}
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule: {interval: weekly}
+    groups:
+      npm: {patterns: ["*"], update-types: [minor, patch]}

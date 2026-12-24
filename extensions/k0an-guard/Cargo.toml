@@ -1,0 +1,19 @@
+[package]
+name = "k0an-guard"
+description = "k0an's guard: refuses tool calls that would expose credentials, delete what k0rdent stands on, or change a cluster during an unattended run; lets a planned change through only after the person approved it; masks credentials in every tool result."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+prism-extension.workspace = true
+k0an-policy.workspace = true
+serde_json.workspace = true
+regex = "1"

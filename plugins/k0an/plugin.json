@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "k0an",
+  "displayName": "k0an platform tools",
+  "version": "0.1.0",
+  "description": "k0an's tools for Mirantis platform operations: structured, read-only-by-default access to k0rdent, Sveltos, Cluster API, k0s, MKE 4, KOF and MSR, plus the guard hook that keeps secrets out of the conversation.",
+  "author": { "name": "Mirantis" },
+  "license": "Apache-2.0",
+  "keywords": ["k0rdent", "mke", "k0s", "cluster-api", "sveltos", "msr", "kubernetes"]
+}

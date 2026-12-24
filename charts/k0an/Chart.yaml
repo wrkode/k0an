@@ -1,0 +1,11 @@
+apiVersion: v2
+name: k0an
+description: k0an, the Mirantis platform operations agent (built on Prism), one agent with its own database
+type: application
+home: https://github.com/wrkode/k0an
+# Derived from the Prism chart (Apache-2.0, https://github.com/Mirantis/prism/tree/main/charts/prism):
+# same single-replica StatefulSet, volume and NetworkPolicy, plus k0an's cluster
+# identity (ServiceAccount + RBAC), non-secret settings and the Teams port.
+# The release workflow sets version and appVersion from the release tag.
+version: 0.0.0
+appVersion: dev

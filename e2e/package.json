@@ -1,0 +1,15 @@
+{
+  "name": "k0an-e2e-web",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "k0an's browser tests: Gherkin features (playwright-bdd) against a k0an container with the scripted test model, as Prism's e2e does.",
+  "type": "module",
+  "scripts": {
+    "test": "bddgen && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "playwright-bdd": "10.0.0"
+  }
+}

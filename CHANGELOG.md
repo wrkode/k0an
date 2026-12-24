@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes. Releases follow [semver](https://semver.org); each section becomes the release notes.
+
+## Unreleased
+
+First release, on Prism `v2026.12.23093020` (extension interface 1.4.0).
+
+- **Agent:** seeded identity and 16 runbooks for k0rdent, KOF, MKE 4, k0s, k0smotron, Cluster API, Sveltos, Flux
+  and MSR 4.
+- **Tools:** `list_problems` sweeps a management cluster in one call; read tools for any kind except Secrets,
+  events, logs, CAPI, Sveltos, certificates, alerts and MSR; offline product docs search.
+- **Changes:** opt-in `*_check` tools dry-run a change, and `apply_change` applies it once after the person approves.
+- **Guardrails:** `k0an-guard` extension and plugin hook: no credential output, masked results, protected
+  namespaces, no changes in unattended runs. Read-only RBAC by default.
+- **Autonomy:** heartbeat checks, the Fleet page, alert webhooks and Alertmanager polling.
+- **Packaging:** multi-arch image and Helm chart, signed with cosign, with SBOM and provenance.

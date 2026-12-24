@@ -1,0 +1,14 @@
+# The runtime has no sign-in, so no other pod may reach it. NetworkPolicies add
+# up: to admit an authenticating proxy, an Ingress controller, Alertmanager or
+# webhook senders, add a policy that admits them. Probes and port-forward work.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "k0an.name" . }}
+  labels:
+    {{- include "k0an.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "k0an.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress]

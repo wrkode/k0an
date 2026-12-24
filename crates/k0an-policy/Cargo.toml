@@ -1,0 +1,12 @@
+[package]
+name = "k0an-policy"
+version = "0.1.0"
+description = "k0an's deterministic guardrails: which commands expose credentials or change clusters, and credential redaction. Shared by k0an-mcp, the plugin hook and the k0an-guard Prism extension (wasm32-wasip2)."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
+serde_json = "1"

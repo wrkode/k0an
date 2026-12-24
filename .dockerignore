@@ -1,0 +1,14 @@
+*
+!image/
+!seed/
+!skills/
+!plugins/
+!webhooks/
+!crates/
+!extensions/
+!docs-sources.yaml
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+**/target/
+**/.gitkeep

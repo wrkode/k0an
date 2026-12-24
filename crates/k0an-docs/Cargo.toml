@@ -1,0 +1,29 @@
+[package]
+name = "k0an-docs"
+version = "0.1.0"
+description = "Product documentation k0an can search offline: bundles of passages cut from the docs' Markdown, and a BM25 index over them (the k0rdent console's bundle format)"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[features]
+# The bundle builder (fetches docs with git and https). k0an-mcp only reads bundles.
+build = ["dep:reqwest"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+flate2 = "1"
+regex = "1"
+anyhow = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking"], optional = true }
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "k0an-docs"
+required-features = ["build"]

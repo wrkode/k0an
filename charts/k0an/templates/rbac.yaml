@@ -1,0 +1,69 @@
+{{- if eq .Values.clusterAccess.mode "serviceAccount" }}
+{{- $name := include "k0an.name" . }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "k0an.labels" . | nindent 4 }}
+{{- if .Values.clusterAccess.rbac.reader }}
+---
+{{- /* The roles themselves live in files/rbac, shared with deploy/rbac. */}}
+{{ .Files.Get "files/k0an-reader-roles.yaml" }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}-{{ .Release.Namespace }}-reader
+  labels:
+    {{- include "k0an.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k0an-reader
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- if .Values.clusterAccess.rbac.childAccessNamespaces }}
+---
+{{ .Files.Get "files/k0an-child-access.yaml" }}
+{{- range .Values.clusterAccess.rbac.childAccessNamespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}-child-access
+  namespace: {{ . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k0an-child-access
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- end }}
+{{- if .Values.clusterAccess.rbac.operatorNamespaces }}
+---
+{{ .Files.Get "files/k0an-operator.yaml" }}
+{{- range .Values.clusterAccess.rbac.operatorNamespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}-operator
+  namespace: {{ . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k0an-operator
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,18 @@
+# A workload that exits at once: CrashLoopBackOff.
+apiVersion: v1
+kind: Namespace
+metadata: {name: k0an-soak, labels: {k0an.mirantis.com/lab: "true"}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: billing-sync, namespace: k0an-soak}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: billing-sync}}
+  template:
+    metadata: {labels: {app: billing-sync}}
+    spec:
+      containers:
+        - name: sync
+          image: busybox:1.37
+          command: ["sh", "-c", "echo 'cannot reach billing database: connection refused'; exit 2"]

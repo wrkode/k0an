@@ -1,0 +1,9 @@
+[workspace]
+resolver = "3"
+members = ["crates/k0an-mcp", "crates/k0an-policy", "crates/k0an-hook", "crates/k0an-docs"]
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/wrkode/k0an"
+rust-version = "1.94"
