@@ -1,7 +1,7 @@
 include versions.env
 export
 
-IMAGE ?= ghcr.io/wrkode/k0an
+IMAGE ?= ghcr.io/wrkode/k0an-agent
 TAG ?= dev
 K0AN_VERSION ?= $(TAG)
 PLATFORM ?=

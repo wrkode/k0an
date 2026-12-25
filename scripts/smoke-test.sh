@@ -4,7 +4,7 @@
 # starts from k0an's seed documents, the bundle synced, the CLIs are present,
 # and a second boot keeps a person's own skill while updating k0an's.
 set -euo pipefail
-IMAGE=${1:-ghcr.io/wrkode/k0an:dev}
+IMAGE=${1:-ghcr.io/wrkode/k0an-agent:dev}
 NAME=k0an-smoke-$$
 VOL=k0an-smoke-$$
 PORT=${SMOKE_PORT:-13013}

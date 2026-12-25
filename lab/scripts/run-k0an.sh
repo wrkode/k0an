@@ -5,11 +5,11 @@
 # Model credentials and other settings come from ./.env (see .env.example);
 # nothing from your shell environment is passed through.
 #
-#   IMAGE=ghcr.io/wrkode/k0an:dev  image to run
+#   IMAGE=ghcr.io/wrkode/k0an-agent:dev  image to run
 #   K0AN_PORT=3003                   host port for the Web UI
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-IMAGE=${IMAGE:-ghcr.io/wrkode/k0an:dev}
+IMAGE=${IMAGE:-ghcr.io/wrkode/k0an-agent:dev}
 PORT=${K0AN_PORT:-3003}
 
 [ -f .env ] || { echo "create .env first (cp .env.example .env) and add a model credential" >&2; exit 1; }

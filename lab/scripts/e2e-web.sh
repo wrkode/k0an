@@ -2,7 +2,7 @@
 # k0an's browser tests (e2e/, Gherkin with playwright-bdd) against a throwaway
 # k0an container on the lab, with the scripted test model: no model credential.
 #
-#   IMAGE=ghcr.io/wrkode/k0an:dev   image to test
+#   IMAGE=ghcr.io/wrkode/k0an-agent:dev   image to test
 #   KEEP=1                            leave the container running afterwards
 #   any arguments go to playwright test (e.g. --headed, --grep "Fleet")
 #

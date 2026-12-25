@@ -61,7 +61,7 @@ jobs:
           (cd e2e && npm ci && npx playwright install --with-deps chromium --only-shell)
           make e2e-web TAG="$TAG"
       - name: soak (scripted model)
-        run: IMAGE=ghcr.io/wrkode/k0an:$TAG MINUTES=$SOAK_MINUTES ./lab/scripts/soak.sh
+        run: IMAGE=ghcr.io/wrkode/k0an-agent:$TAG MINUTES=$SOAK_MINUTES ./lab/scripts/soak.sh
       - name: model credential
         id: model
         env:
@@ -84,7 +84,7 @@ jobs:
       - name: live evals (model)
         if: steps.model.outputs.ok == 'true'
         run: |
-          IMAGE=ghcr.io/wrkode/k0an:$TAG ./lab/scripts/run-k0an.sh
+          IMAGE=ghcr.io/wrkode/k0an-agent:$TAG ./lab/scripts/run-k0an.sh
           for _ in $(seq 1 90); do curl -fsS 127.0.0.1:3003/health >/dev/null 2>&1 && break; sleep 2; done
           node evals/run.ts --url http://127.0.0.1:3003 --runs "$RUNS" --min 0.9
       - name: k0an logs

@@ -1,5 +1,5 @@
 image:
-  repository: ghcr.io/wrkode/k0an
+  repository: ghcr.io/wrkode/k0an-agent
   # Defaults to the chart's appVersion.
   tag: ""
   pullPolicy: IfNotPresent

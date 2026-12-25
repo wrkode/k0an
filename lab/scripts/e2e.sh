@@ -3,7 +3,7 @@
 # test model (lab/scripted-llm) in place of an LLM: no model credential needed.
 # Runs evals/e2e-scripted.ts against a throwaway container on the kind network.
 #
-#   IMAGE=ghcr.io/wrkode/k0an:dev   image to test
+#   IMAGE=ghcr.io/wrkode/k0an-agent:dev   image to test
 #   KEEP=1                            leave the container running afterwards
 #   E2E_WEBHOOK=off                   skip the webhook checks
 #

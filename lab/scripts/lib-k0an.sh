@@ -2,7 +2,7 @@
 # the scripted test model (lab/scripted-llm) in place of an LLM.
 # shellcheck shell=bash
 
-IMAGE=${IMAGE:-ghcr.io/wrkode/k0an:dev}
+IMAGE=${IMAGE:-ghcr.io/wrkode/k0an-agent:dev}
 LAB_NAME=${LAB_NAME:-k0an-mgmt}
 CTX="kind-$LAB_NAME"
 WASM=lab/scripted-llm/target/wasm32-wasip2/release/scripted_llm.wasm

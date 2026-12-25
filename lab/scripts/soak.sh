@@ -4,7 +4,7 @@
 # replaced halfway through on the same volume. The scripted test model stands
 # in for the LLM, so it needs no credential.
 #
-#   IMAGE=ghcr.io/wrkode/k0an:dev   image to test
+#   IMAGE=ghcr.io/wrkode/k0an-agent:dev   image to test
 #   MINUTES=30                        length (a 72 h soak: MINUTES=4320)
 #   SWEEP=60                          seconds between sweeps
 #   KEEP=1                            leave the container and volume afterwards

@@ -16,5 +16,5 @@ Every image and chart is signed with cosign (keyless, GitHub OIDC) and carries S
 SBOM. The release notes give the exact commands. For example:
 
 ```bash
-gh attestation verify oci://ghcr.io/wrkode/k0an:<version> --repo wrkode/k0an
+gh attestation verify oci://ghcr.io/wrkode/k0an-agent:<version> --repo wrkode/k0an
 ```

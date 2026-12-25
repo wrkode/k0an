@@ -90,7 +90,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: make image TAG=ci
       - name: smoke test
-        run: ./scripts/smoke-test.sh ghcr.io/wrkode/k0an:ci
+        run: ./scripts/smoke-test.sh ghcr.io/wrkode/k0an-agent:ci
 
   dco:
     if: github.event_name == 'pull_request'

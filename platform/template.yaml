@@ -8,7 +8,7 @@ name: k0an
 description: Mirantis platform operations agent (MKE 4, k0rdent, Sveltos, k0s, CAPI, MSR). Built on Prism.
 base: prism            # same runtime contract as the platform's Prism template
 
-image: ghcr.io/wrkode/k0an:<release>   # the k0an image replaces the Prism image
+image: ghcr.io/wrkode/k0an-agent:<release>   # the k0an image replaces the Prism image
 
 ports:
   - { port: 3003, name: web,      access: private }   # Web UI, terminal UI, chat API

@@ -31,7 +31,7 @@ helm install k0an oci://ghcr.io/wrkode/charts/k0an -n k0an --set existingSecret=
 Images are signed with cosign and come with an SBOM and provenance:
 
 ```bash
-cosign verify ghcr.io/wrkode/k0an:<tag> \
+cosign verify ghcr.io/wrkode/k0an-agent:<tag> \
   --certificate-identity-regexp '^https://github.com/wrkode/k0an/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

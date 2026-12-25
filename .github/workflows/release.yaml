@@ -83,7 +83,7 @@ jobs:
         id: names
         run: |
           {
-            echo "image=ghcr.io/${GITHUB_REPOSITORY,,}"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/k0an-agent"
             echo "chart=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/k0an"
             echo 'build_args<<EOF'
             grep -E '^(PRISM_IMAGE|[A-Z0-9_]+_VERSION)=' versions.env | sed 's/^/--build-arg /'
@@ -197,7 +197,7 @@ jobs:
           helm package charts/k0an --version "$VERSION" --app-version "$GITHUB_REF_NAME"
           helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
           helm push "k0an-$VERSION.tgz" "oci://${CHART%/k0an}" 2>&1 | tee push.txt
-          digest=$(sed -n 's/^Digest: //p' push.txt)
+          digest=$(grep -oE 'sha256:[0-9a-f]{64}' push.txt | tail -1)
           [ -n "$digest" ] || { echo "::error::no chart digest in helm push output"; exit 1; }
           cosign sign --yes "$CHART@$digest"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
