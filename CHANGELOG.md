@@ -2,7 +2,7 @@
 
 All notable changes. Releases follow [semver](https://semver.org); each section becomes the release notes.
 
-## Unreleased
+## v0.1.0 - 2026-12-25
 
 First release, on Prism `v2026.12.23093020` (extension interface 1.4.0).
 
