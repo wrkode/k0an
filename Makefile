@@ -20,6 +20,7 @@ BUILD_ARGS = \
 	--build-arg VELERO_VERSION=$(VELERO_VERSION) \
 	--build-arg ORAS_VERSION=$(ORAS_VERSION) \
 	--build-arg MKECTL_VERSION=$(MKECTL_VERSION) \
+	--build-arg PIP_VERSION=$(PIP_VERSION) \
 	--build-arg K0AN_VERSION=$(K0AN_VERSION)
 
 .PHONY: help image run stop soak e2e-web bump-prism release-notes lab-alertmanager lab-up lab-down lab-kubeconfig lint test check-bundle helm-lint

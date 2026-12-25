@@ -58,6 +58,7 @@ ARG SVELTOSCTL_VERSION
 ARG VELERO_VERSION
 ARG ORAS_VERSION
 ARG MKECTL_VERSION
+ARG PIP_VERSION
 ARG K0AN_VERSION=dev
 
 USER root
@@ -87,6 +88,14 @@ RUN --mount=type=secret,id=github_token,required=false \
     mise reshim; \
     for bin in helm k0sctl clusterctl flux velero oras sveltosctl mkectl; do \
       test -x "/usr/local/share/mise/shims/$bin" || { echo "missing $bin"; exit 1; }; \
+    done
+
+# The base image's pip vendors an old certifi (CVE-2026-144304); this pip vendors
+# the fixed one.
+RUN set -eu; \
+    for py in /usr/local/share/mise/installs/python/*/bin/python3; do \
+      [ -L "${py%/bin/python3}" ] && continue; \
+      "$py" -m pip install --no-cache-dir --disable-pip-version-check "pip==${PIP_VERSION}"; \
     done
 
 # The k0an bundle, read-only. k0an-entrypoint.sh syncs skills and plugins into the
