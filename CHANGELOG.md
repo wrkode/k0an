@@ -2,6 +2,11 @@
 
 All notable changes. Releases follow [semver](https://semver.org); each section becomes the release notes.
 
+## Unreleased
+
+- `platform/sandbox.yaml`: k0an as a Mirantis Agent Platform sandbox (`nexusctl sandbox create -f`), replacing
+  the draft template.
+
 ## v0.1.0 - 2026-12-25
 
 First release, on Prism `v2026.12.23093020` (extension interface 1.4.0).

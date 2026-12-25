@@ -9,7 +9,7 @@ apply too. This page covers what is specific to k0an.
 |---|---|---|
 | Management cluster | `helm install k0an oci://ghcr.io/wrkode/charts/k0an -n k0an --set existingSecret=k0an-env` | Its own ServiceAccount (default) |
 | Another cluster | Same chart, plus `--set clusterAccess.mode=kubeconfig --set clusterAccess.kubeconfigSecret=<secret>` | A kubeconfig Secret (key `config`) |
-| Mirantis Agent Platform | A template built from [platform/template.yaml](../platform/template.yaml) (draft) | A bearer token in the platform's credential store |
+| Mirantis Agent Platform | A sandbox from [platform/sandbox.yaml](../platform/sandbox.yaml) ([below](#mirantis-agent-platform)) | A bearer token the platform injects |
 | Docker | `make image run` ([Development](development.md)) | `K0AN_KUBECONFIG`, or `K0AN_KUBE_SERVER` + `K0AN_KUBE_TOKEN` |
 
 The Web UI (port 3003) has no sign-in of its own. The chart's NetworkPolicy admits nothing; put an authenticating
@@ -50,6 +50,29 @@ kubectl -n k0an get secret k0an-token -o jsonpath='{.data.token}' | base64 -d
 
 Give k0an the result as `K0AN_KUBE_TOKEN`, together with `K0AN_KUBE_SERVER` and `K0AN_KUBE_CA_DATA`. For several
 clusters, set `K0AN_KUBECONFIG` (base64) to a kubeconfig with one context per cluster.
+
+## Mirantis Agent Platform
+
+k0an runs as a sandbox. Install `nexusctl` from your platform (`curl -fsSL https://<platform>/install.sh | sh`),
+then sign in with `nexusctl auth login`.
+
+1. On the management cluster, create k0an's identity and token as described above.
+2. Replace the `CHANGE-ME` values in [platform/sandbox.yaml](../platform/sandbox.yaml): the API server host,
+   and the inference provider your install offers.
+3. Create the sandbox:
+
+   ```bash
+   export K0AN_KUBE_TOKEN=<token>
+   nexusctl sandbox create --project <project> -f platform/sandbox.yaml
+   ```
+
+4. Open `https://web--<sandbox>.<sandbox host>` and ask "what clusters can you reach?".
+
+The platform keeps the token out of the sandbox: k0an sees a placeholder, and the platform's egress proxy adds the
+real token to requests to the API server. Only the hosts in the policy's `allowedDomains` are reachable.
+
+If MAP has a Prism Agent sandbox running, `nexusctl sandbox export <name>` shows the settings the platform's Prism
+template uses. Compare them with `sandbox.yaml` if model access doesn't work.
 
 ## k0rdent console (optional)
 
