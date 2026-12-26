@@ -372,7 +372,8 @@ impl K0an {
     #[tool(annotations(read_only_hint = true, open_world_hint = false))]
     async fn list_contexts(&self) -> ToolResult {
         let (ctxs, current) = self.clusters.contexts();
-        if ctxs.is_empty() {
+        let workloads = self.clusters.workload_contexts();
+        if ctxs.is_empty() && workloads.is_empty() {
             return Ok(
                 "No kubeconfig: k0an uses its in-cluster ServiceAccount (omit `context`).".into(),
             );
@@ -390,7 +391,14 @@ impl K0an {
                 ]
             })
             .collect();
-        Ok(table(&["CONTEXT", "DEFAULT"], &rows))
+        let mut out = table(&["CONTEXT", "DEFAULT"], &rows);
+        if !workloads.is_empty() {
+            out.push_str("\n\nWorkload clusters with their own access (pass as `cluster`):\n");
+            for w in &workloads {
+                out.push_str(&format!("- {w}\n"));
+            }
+        }
+        Ok(out)
     }
 
     /// Everything that is wrong on a management cluster and what it manages, in one sweep: k0rdent Management and Releases, ClusterDeployments, Sveltos ClusterSummaries, CAPI Machines and MachineDeployments, Flux HelmReleases and sources (including ones no controller watches), cert-manager Certificates, Velero/k0rdent backups and stale schedules, SveltosClusters Sveltos cannot reach, CAPI Clusters, nodes, failing pods, stopped platform controllers, and critical alerts from K0AN_ALERTMANAGER_URL. Start here for "what's wrong?" and heartbeat checks.

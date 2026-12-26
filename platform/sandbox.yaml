@@ -1,25 +1,34 @@
 # k0an as a Mirantis Agent Platform sandbox.
 #
-#   1. Replace every CHANGE-ME below.
-#   2. export K0AN_KUBE_TOKEN=...            # k0an's token (docs/install.md#cluster-access)
+#   1. Register each cluster k0an should see with the project, and run the
+#      platform's relay on it (docs/install.md#mirantis-agent-platform).
+#   2. Replace every CHANGE-ME below.
 #   3. nexusctl sandbox create --project <project> -f platform/sandbox.yaml
+#   4. Bind k0an's read-only role to the sandbox on every cluster.
 #
-# nexusctl expands ${VAR} from your environment when it applies the file, so the
-# token never goes into the file. Field names follow the platform's sandbox spec
-# reference (docs.mirantis.com/mirantis-agent-platform/latest/sandboxes/spec/).
+# Cluster access comes from the platform: for each integration in the policy it
+# writes a kubeconfig context into the sandbox (KUBECONFIG) and sends requests
+# through that cluster's relay. No cluster credential goes into this file or the
+# sandbox. Give the management cluster a display name without a slash (for
+# example "mgmt") and each workload cluster "<namespace>/<name>" of its
+# ClusterDeployment: k0an reads the first as its management cluster and the
+# others as the clusters it manages.
 name: k0an
-image: ghcr.io/wrkode/k0an-agent:0.1.0
-command: /opt/k0an/bin/k0an-entrypoint.sh
-# Default install limits are 500m and 2Gi; ask your admin to raise them for a
-# busy fleet.
-cpu: 500m
-memory: 2Gi
+image: ghcr.io/wrkode/k0an-agent:0.1.1
+# Prism's model settings follow the platform's managed inference provider.
+# Plain $VAR here: nexusctl expands ${VAR} anywhere in the file when it applies it.
+command: >-
+  if [ -z "$LLM_PROVIDER" ] && [ -n "$LENS_MANAGED_INFERENCE_PROVIDER" ];
+  then export LLM_PROVIDER="$LENS_MANAGED_INFERENCE_PROVIDER"; fi;
+  exec /opt/k0an/bin/k0an-entrypoint.sh
+cpu: "2"
+memory: 4Gi
 
 # HOME is the data volume, as in the platform's Prism template: agent database,
-# memory, skills and the kubeconfig k0an writes at start.
+# memory and skills.
 volumes:
   - mountPath: /home/node
-    size: 20Gi
+    size: 10Gi
 
 exposedPorts:
   - name: web                  # Web UI and chat API, behind the platform's sign-in
@@ -31,47 +40,31 @@ healthCheck:
   http:
     path: /health
     port: 3003
-  initialDelaySeconds: 120     # first start installs the extensions and seeds the agent
+  initialDelaySeconds: 120     # the first start syncs the bundle and indexes the docs
 
 env:
+  DO_NOT_TRACK: "1"
   TOOL_RISK_GATE_MODE: enforce
   THREAD_MODE: multi
-  K0AN_KUBE_SERVER: https://CHANGE-ME-mgmt-api-host:6443
-  # No K0AN_KUBE_CA_DATA: the egress proxy terminates TLS to inject the token, so
-  # k0an must trust the platform's CA (the system store), not the cluster's.
-  # Optional:
-  # K0AN_MSR_URL: https://CHANGE-ME-msr-host
-  # K0AN_ALERTMANAGER_URL: https://CHANGE-ME-alertmanager-host
-  # K0AN_WRITE_TOOLS: "on"     # with k0an-operator bound (docs/guardrails.md)
-
-# k0an's ServiceAccount token. The sandbox sees only a placeholder under
-# K0AN_KUBE_TOKEN; the egress proxy puts the real value in the Authorization
-# header of requests to the management cluster's API server.
-credentials:
-  k0an-kube-token:
-    value: ${K0AN_KUBE_TOKEN}
-    injections:
-      - domain: CHANGE-ME-mgmt-api-host
-        headerName: Authorization
-        headerFormat: "Bearer {value}"
+  # With an OpenAI-compatible provider, name the model it serves.
+  OPENAI_MODEL_ID: CHANGE-ME
+  OPENAI_CLASSIFICATION_MODEL_ID: CHANGE-ME
+  OPENAI_EMBEDDING_MODEL_ID: ""
+  # Optional, each also needs an allowedDomains entry:
+  # K0AN_ALERTMANAGER_URL: https://alertmanager.example.com
+  # K0AN_MSR_URL: https://msr.example.com
 
 policy:
   name: k0an
   networkDefaultVerdict: deny
-  allowedDomains:
-    - pattern: CHANGE-ME-mgmt-api-host
-      verdict: allow
-    # - pattern: CHANGE-ME-msr-host
-    #   verdict: allow
-    # - pattern: CHANGE-ME-alertmanager-host
-    #   verdict: allow
-  credentials:
-    - credentialName: k0an-kube-token
-      envVarKey: K0AN_KUBE_TOKEN
+  networkDefaultTransport: upstream
+  integrations:
+    - {type: kubernetes, name: CHANGE-ME}      # the management cluster
+    # - {type: kubernetes, name: CHANGE-ME}    # one per workload cluster
   managedInference:
     enabled: true
-    provider: bedrock          # CHANGE-ME: a provider your install has configured
+    provider: CHANGE-ME        # openai, bedrock, azure, ... as your install offers
 
-# Report new image digests for the tag; roll them out with `nexusctl sandbox update`.
+# The platform shows a new image for the tag; roll it out when you choose.
 imageUpdate:
   auto: false

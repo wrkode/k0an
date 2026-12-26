@@ -4,8 +4,15 @@ All notable changes. Releases follow [semver](https://semver.org); each section 
 
 ## Unreleased
 
-- `platform/sandbox.yaml`: k0an as a Mirantis Agent Platform sandbox (`nexusctl sandbox create -f`), replacing
-  the draft template.
+## v0.1.1 - 2026-12-26
+
+- `platform/sandbox.yaml`: k0an as a Mirantis Agent Platform sandbox (`nexusctl sandbox create -f`), reaching
+  clusters through the platform's Kubernetes integrations and relays.
+- A kubeconfig context named `<namespace>/<name>` is used for that workload cluster instead of its kubeconfig
+  Secret, and `list_contexts` lists those clusters.
+- When the kubeconfig has no current context, or a workload cluster as current, k0an defaults to the management
+  cluster.
+- k0an's Kubernetes client honours `HTTPS_PROXY`, as the platform's sandbox requires.
 
 ## v0.1.0 - 2026-12-25
 

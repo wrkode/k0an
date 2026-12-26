@@ -56,23 +56,39 @@ clusters, set `K0AN_KUBECONFIG` (base64) to a kubeconfig with one context per cl
 k0an runs as a sandbox. Install `nexusctl` from your platform (`curl -fsSL https://<platform>/install.sh | sh`),
 then sign in with `nexusctl auth login`.
 
-1. On the management cluster, create k0an's identity and token as described above.
-2. Replace the `CHANGE-ME` values in [platform/sandbox.yaml](../platform/sandbox.yaml): the API server host,
-   and the inference provider your install offers.
-3. Create the sandbox:
+The sandbox reaches clusters through the platform, not directly: each cluster is registered with the project and
+runs the platform's relay, which keeps a tunnel open to the platform. The platform writes one kubeconfig context per
+cluster into the sandbox and checks every request; no cluster credential reaches the sandbox.
+
+1. **Register the clusters.** For the management cluster and each workload cluster k0an should look inside:
 
    ```bash
-   export K0AN_KUBE_TOKEN=<token>
+   nexusctl integration kubernetes create --project <project> --name mgmt --display-name mgmt --relay-url tunnel://
+   ```
+
+   Use a display name without a slash for the management cluster, and `<namespace>/<name>` of the ClusterDeployment
+   for workload clusters. The command prints the tunnel token once: store it in a Secret, not in a file.
+2. **Run the relay** on each cluster: chart `nexus-kube-relay` from `oci://ghcr.io/lensapp/charts`, in tunnel mode,
+   with the token, the platform's `/v1/tunnel` URL and the project's JWKS URL (the platform UI shows the values). With
+   k0rdent, one MultiClusterService can install it on every cluster, the token coming from a Secret per cluster
+   through `templateResourceRefs`.
+3. **Create the sandbox** after replacing the `CHANGE-ME` values in [platform/sandbox.yaml](../platform/sandbox.yaml):
+
+   ```bash
    nexusctl sandbox create --project <project> -f platform/sandbox.yaml
    ```
 
-4. Open `https://web--<sandbox>.<sandbox host>` and ask "what clusters can you reach?".
+4. **Grant read access.** The relay acts as the user `sandbox:<sandbox id>` (`nexusctl sandbox get <name>` shows the
+   id). On every cluster, apply `deploy/rbac/k0an-reader-roles.yaml` and bind `k0an-reader` to that user:
 
-The platform keeps the token out of the sandbox: k0an sees a placeholder, and the platform's egress proxy adds the
-real token to requests to the API server. Only the hosts in the policy's `allowedDomains` are reachable.
+   ```bash
+   kubectl create clusterrolebinding k0an-reader-sandbox --clusterrole=k0an-reader --user=sandbox:<sandbox id>
+   ```
 
-If MAP has a Prism Agent sandbox running, `nexusctl sandbox export <name>` shows the settings the platform's Prism
-template uses. Compare them with `sandbox.yaml` if model access doesn't work.
+5. Open `https://web--<sandbox>.<sandbox host>` and ask "what clusters can you reach?".
+
+The relay may impersonate any user on its cluster, so a registered cluster trusts the platform's signed requests;
+k0an stays read-only because the platform asserts the sandbox's identity and only `k0an-reader` is bound to it.
 
 ## k0rdent console (optional)
 
