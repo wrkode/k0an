@@ -72,7 +72,9 @@ cluster into the sandbox and checks every request; no cluster credential reaches
    with the token, the platform's `/v1/tunnel` URL and the project's JWKS URL (the platform UI shows the values). With
    k0rdent, one MultiClusterService can install it on every cluster, the token coming from a Secret per cluster
    through `templateResourceRefs`.
-3. **Create the sandbox** after replacing the `CHANGE-ME` values in [platform/sandbox.yaml](../platform/sandbox.yaml):
+3. **Create the sandbox** after replacing the `CHANGE-ME` values in [platform/sandbox.yaml](../platform/sandbox.yaml).
+   The model needs a large context window: k0an's instructions and about 90 tool definitions come with every request,
+   so an 8K window fails on the first message. Use 32K or more, 128K for long investigations:
 
    ```bash
    nexusctl sandbox create --project <project> -f platform/sandbox.yaml
@@ -85,7 +87,9 @@ cluster into the sandbox and checks every request; no cluster credential reaches
    kubectl create clusterrolebinding k0an-reader-sandbox --clusterrole=k0an-reader --user=sandbox:<sandbox id>
    ```
 
-5. Open `https://web--<sandbox>.<sandbox host>` and ask "what clusters can you reach?".
+5. **Open the Web UI.** `nexusctl sandbox get <name> -o json` lists its address under `exposedPorts`, such as
+   `https://<slug>.sbx.<platform host>`. The port is private, so the platform asks for your sign-in. Ask "what clusters
+   can you reach?". [Using k0an](using.md) shows what to do next.
 
 The relay may impersonate any user on its cluster, so a registered cluster trusts the platform's signed requests;
 k0an stays read-only because the platform asserts the sandbox's identity and only `k0an-reader` is bound to it.

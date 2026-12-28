@@ -4,6 +4,14 @@ All notable changes. Releases follow [semver](https://semver.org); each section 
 
 ## Unreleased
 
+## v0.1.2 - 2026-12-28
+
+- k0an's HTTP client for Alertmanager and MSR also trusts the system CA bundle, so it works behind a
+  platform proxy with a private CA.
+- Docs: [Using k0an](docs/using.md), polling KOF's Alertmanager through a Mirantis Agent Platform relay, and the
+  model's minimum context window.
+- Crate versions follow the release, so the tools report it.
+
 ## v0.1.1 - 2026-12-26
 
 - `platform/sandbox.yaml`: k0an as a Mirantis Agent Platform sandbox (`nexusctl sandbox create -f`), reaching

@@ -14,7 +14,7 @@
 # ClusterDeployment: k0an reads the first as its management cluster and the
 # others as the clusters it manages.
 name: k0an
-image: ghcr.io/wrkode/k0an-agent:0.1.1
+image: ghcr.io/wrkode/k0an-agent:0.1.2
 # Prism's model settings follow the platform's managed inference provider.
 # Plain $VAR here: nexusctl expands ${VAR} anywhere in the file when it applies it.
 command: >-
@@ -53,6 +53,9 @@ env:
   # Optional, each also needs an allowedDomains entry:
   # K0AN_ALERTMANAGER_URL: https://alertmanager.example.com
   # K0AN_MSR_URL: https://msr.example.com
+  # Or KOF's Alertmanager through a registered cluster's relay (docs/alerts.md), no allowedDomains entry:
+  # K0AN_ALERTMANAGER_URL: https://<platform service>/v1/clusters/<id>/proxy/api/v1/namespaces/kof/services/vmalertmanager-cluster:9093/proxy
+  # K0AN_ALERTMANAGER_TOKEN: __lens_cred:cluster-<id>__
 
 policy:
   name: k0an

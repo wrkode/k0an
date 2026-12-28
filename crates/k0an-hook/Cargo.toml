@@ -1,6 +1,6 @@
 [package]
 name = "k0an-hook"
-version = "0.1.0"
+version = "0.1.2"
 description = "k0an plugin PreToolUse hook: applies k0an-policy to every tool call (fallback for the k0an-guard extension)"
 edition.workspace = true
 license.workspace = true

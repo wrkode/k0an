@@ -41,6 +41,7 @@ cosign verify ghcr.io/wrkode/k0an-agent:<tag> \
 | | |
 |---|---|
 | [Install](docs/install.md) | Where k0an runs, cluster access, RBAC |
+| [Using k0an](docs/using.md) | The Web UI, Fleet, approvals, alerts, chat channels |
 | [Guardrails](docs/guardrails.md) | What k0an may do, approvals and change tools |
 | [Alerts and Fleet](docs/alerts.md) | Alert webhooks, polling, the Fleet page |
 | [Configuration](docs/configuration.md) | Environment variables, MSR, docs search, upgrades |

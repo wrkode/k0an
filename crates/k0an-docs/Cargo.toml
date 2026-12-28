@@ -1,6 +1,6 @@
 [package]
 name = "k0an-docs"
-version = "0.1.0"
+version = "0.1.2"
 description = "Product documentation k0an can search offline: bundles of passages cut from the docs' Markdown, and a BM25 index over them (the k0rdent console's bundle format)"
 edition.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "k0an-mcp"
-version = "0.1.0"
+version = "0.1.2"
 description = "k0an's MCP tool server: structured, bounded, read-only access to k0rdent, Sveltos, Cluster API, k0s, MKE 4, Flux, cert-manager and MSR"
 edition.workspace = true
 license.workspace = true
@@ -22,5 +22,5 @@ anyhow = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "rustls-tls-native-roots", "json"] }
 serde_yaml = "0.9"

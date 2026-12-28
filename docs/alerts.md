@@ -33,6 +33,33 @@ Use polling when Alertmanager can't reach k0an. Set `K0AN_ALERTMANAGER_URL` and,
 `K0AN_ALERTMANAGER_TOKEN`. The `k0an-fleet` extension then polls every two minutes and hands each newly firing alert
 to k0an. The same URL also enables `list_alerts`, and adds critical alerts to every `list_problems` sweep.
 
+### Through the platform's relay
+
+On Mirantis Agent Platform, Alertmanager can't post to the sandbox: its address needs a platform sign-in. Poll it
+instead, through the relay of the cluster it runs on, with the Kubernetes service proxy:
+
+1. On that cluster, let the sandbox's user read the Alertmanager Service through the proxy, and nothing else:
+
+   ```yaml
+   kind: Role                    # namespace kof
+   rules:
+     - apiGroups: [""]
+       resources: ["services/proxy"]
+       resourceNames: ["vmalertmanager-cluster:9093", "vmalertmanager-cluster"]
+       verbs: ["get"]
+   ```
+
+   Bind it to `sandbox:<sandbox id>` with a RoleBinding.
+2. Set, with the server address and credential placeholder from that cluster's entry in the sandbox's kubeconfig
+   (`kubectl config view`):
+
+   ```yaml
+   K0AN_ALERTMANAGER_URL: <server>/api/v1/namespaces/kof/services/vmalertmanager-cluster:9093/proxy
+   K0AN_ALERTMANAGER_TOKEN: __lens_cred:cluster-<id>__
+   ```
+
+   The placeholder is not a secret: the platform swaps it for the real credential on the way out.
+
 ## Fleet page
 
 **Fleet** in the Web UI sidebar shows what is wrong on each management cluster: problems by severity, what is new
